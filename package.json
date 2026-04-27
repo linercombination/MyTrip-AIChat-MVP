@@ -1,0 +1,14 @@
+{
+  "name": "mytrip-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@10.8.1",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @mytrip/server --filter @mytrip/web dev",
+    "dev:bench": "pnpm --filter @mytrip/bench dev",
+    "dev:web": "pnpm --filter @mytrip/web dev",
+    "dev:server": "pnpm --filter @mytrip/server dev",
+    "build": "pnpm -r build",
+    "build:bench": "pnpm --filter @mytrip/bench build"
+  }
+}

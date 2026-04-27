@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7f9fc" />
+      <stop offset="100%" stop-color="#eef4ff" />
+    </linearGradient>
+    <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1f3a8a" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <linearGradient id="frontHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#dbeafe" />
+      <stop offset="100%" stop-color="#eff6ff" />
+    </linearGradient>
+    <linearGradient id="backHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#dcfce7" />
+      <stop offset="100%" stop-color="#f0fdf4" />
+    </linearGradient>
+    <linearGradient id="modelHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fef3c7" />
+      <stop offset="100%" stop-color="#fff7ed" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#1e293b" flood-opacity="0.12" />
+    </filter>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#334155" flood-opacity="0.10" />
+    </filter>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#2563eb" />
+    </marker>
+    <marker id="arrowSlate" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569" />
+    </marker>
+    <style>
+      .title { font: 700 34px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #ffffff; }
+      .subtitle { font: 15px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: rgba(255,255,255,0.88); }
+      .groupTitle { font: 700 24px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #0f172a; }
+      .groupSub { font: 14px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #475569; }
+      .cardTitle { font: 700 19px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #111827; }
+      .cardText { font: 14px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #334155; }
+      .tiny { font: 12px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #64748b; }
+      .legend { font: 13px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #1e293b; }
+      .chip { font: 700 12px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #0f172a; }
+      .section { fill: #ffffff; stroke: #dbe4f0; stroke-width: 1.5; rx: 30; }
+      .cardFront { fill: #ffffff; stroke: #93c5fd; stroke-width: 1.5; rx: 18; }
+      .cardBack { fill: #ffffff; stroke: #86efac; stroke-width: 1.5; rx: 18; }
+      .cardModel { fill: #ffffff; stroke: #fdba74; stroke-width: 1.5; rx: 18; }
+      .cardHint { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; rx: 16; }
+      .lineBlue { stroke: #2563eb; stroke-width: 3.5; fill: none; marker-end: url(#arrowBlue); }
+      .lineSlate { stroke: #475569; stroke-width: 2.5; fill: none; marker-end: url(#arrowSlate); }
+      .lineDash { stroke: #64748b; stroke-width: 2; fill: none; stroke-dasharray: 8 7; marker-end: url(#arrowSlate); }
+    </style>
+  </defs>
+
+  <rect width="1600" height="980" fill="url(#bg)" />
+  <circle cx="1320" cy="120" r="180" fill="#dbeafe" opacity="0.55" />
+  <circle cx="1460" cy="820" r="220" fill="#dcfce7" opacity="0.45" />
+  <circle cx="170" cy="840" r="170" fill="#e9d5ff" opacity="0.28" />
+
+  <rect x="40" y="30" width="1520" height="160" rx="30" fill="url(#hero)" filter="url(#shadow)" />
+  <text x="80" y="92" class="title">AI 对话流式接口整体架构图</text>
+  <text x="80" y="128" class="subtitle">MyTrip 1.0.0 版核心链路：前端负责体验与渲染，后端负责安全、协议、会话与模型接入。</text>
+
+  <rect x="80" y="146" width="152" height="28" rx="14" fill="rgba(255,255,255,0.18)" />
+  <rect x="246" y="146" width="182" height="28" rx="14" fill="rgba(255,255,255,0.18)" />
+  <rect x="442" y="146" width="164" height="28" rx="14" fill="rgba(255,255,255,0.18)" />
+  <rect x="620" y="146" width="178" height="28" rx="14" fill="rgba(255,255,255,0.18)" />
+  <text x="156" y="165" text-anchor="middle" class="chip" fill="#fff">POST + SSE</text>
+  <text x="337" y="165" text-anchor="middle" class="chip" fill="#fff">指数退避 + 抖动重试</text>
+  <text x="524" y="165" text-anchor="middle" class="chip" fill="#fff">Worker 滑动窗口</text>
+  <text x="709" y="165" text-anchor="middle" class="chip" fill="#fff">sessionId 后端托管</text>
+
+  <rect x="90" y="230" width="210" height="170" rx="24" fill="#ffffff" stroke="#d8b4fe" stroke-width="1.5" filter="url(#softShadow)" />
+  <text x="120" y="280" class="cardTitle">用户 / 浏览器</text>
+  <text x="120" y="318" class="cardText">输入问题、点击预设 Prompt</text>
+  <text x="120" y="344" class="cardText">查看 Markdown、代码块、列表复制</text>
+  <text x="120" y="370" class="cardText">中途可停止流式响应</text>
+
+  <rect x="340" y="230" width="600" height="680" class="section" filter="url(#softShadow)" />
+  <rect x="340" y="230" width="600" height="88" rx="30" fill="url(#frontHead)" />
+  <text x="378" y="282" class="groupTitle">前端 apps/web</text>
+  <text x="378" y="306" class="groupSub">围绕“体验”组织：输入、渲染、打字机、重试、主题、虚拟列表、本地会话状态</text>
+
+  <rect x="380" y="352" width="240" height="138" class="cardFront" filter="url(#softShadow)" />
+  <text x="408" y="392" class="cardTitle">UI Components</text>
+  <text x="408" y="422" class="cardText">ChatHeader / Composer / PromptCards</text>
+  <text x="408" y="448" class="cardText">MessageList / MarkdownMessage</text>
+  <text x="408" y="474" class="tiny">Gemini Web 风格界面与主题切换</text>
+
+  <rect x="660" y="352" width="240" height="138" class="cardFront" filter="url(#softShadow)" />
+  <text x="688" y="392" class="cardTitle">Chat Controller</text>
+  <text x="688" y="422" class="cardText">useChatController</text>
+  <text x="688" y="448" class="cardText">发送、停止、重试、状态联动</text>
+  <text x="688" y="474" class="tiny">统一组织聊天生命周期</text>
+
+  <rect x="380" y="528" width="240" height="138" class="cardFront" filter="url(#softShadow)" />
+  <text x="408" y="568" class="cardTitle">State Store</text>
+  <text x="408" y="598" class="cardText">Zustand + messageMap + messageOrder</text>
+  <text x="408" y="624" class="cardText">保存 sessionId、设置、连接态</text>
+  <text x="408" y="650" class="tiny">避免 selector 返回新数组导致白屏</text>
+
+  <rect x="660" y="528" width="240" height="138" class="cardFront" filter="url(#softShadow)" />
+  <text x="688" y="568" class="cardTitle">Streaming Services</text>
+  <text x="688" y="598" class="cardText">streamPostSse / typewriterSink</text>
+  <text x="688" y="624" class="cardText">ReadableStream / TextDecoder / buffer</text>
+  <text x="688" y="650" class="tiny">支持手动 abort 与重试策略</text>
+
+  <rect x="380" y="704" width="520" height="138" class="cardFront" filter="url(#softShadow)" />
+  <text x="408" y="744" class="cardTitle">Context Window + Web Worker</text>
+  <text x="408" y="774" class="cardText">contextWindow / contextWindow.worker / js-tiktoken</text>
+  <text x="408" y="800" class="cardText">在 Worker 内做 token 统计与滑动窗口裁剪，避免阻塞主线程</text>
+  <text x="408" y="826" class="tiny">把“上下文够不够、该裁掉哪些消息”变成独立前端能力</text>
+
+  <rect x="980" y="230" width="420" height="680" class="section" filter="url(#softShadow)" />
+  <rect x="980" y="230" width="420" height="88" rx="30" fill="url(#backHead)" />
+  <text x="1018" y="282" class="groupTitle">后端 apps/server</text>
+  <text x="1018" y="306" class="groupSub">围绕“权威逻辑”组织：清洗请求、管理 env、统一 SSE、托管 sessionId、接模型</text>
+
+  <rect x="1018" y="352" width="344" height="126" class="cardBack" filter="url(#softShadow)" />
+  <text x="1046" y="392" class="cardTitle">index.js / 路由入口</text>
+  <text x="1046" y="422" class="cardText">处理 /health、/api/chat、OPTIONS 预检</text>
+  <text x="1046" y="448" class="cardText">写 CORS、SSE 响应头，输出 session / message / done 事件</text>
+
+  <rect x="1018" y="512" width="162" height="146" class="cardBack" filter="url(#softShadow)" />
+  <text x="1046" y="552" class="cardTitle">Utils</text>
+  <text x="1046" y="582" class="cardText">readJsonBody</text>
+  <text x="1046" y="608" class="cardText">sendJson</text>
+  <text x="1046" y="634" class="cardText">loadEnvFile</text>
+
+  <rect x="1200" y="512" width="162" height="146" class="cardBack" filter="url(#softShadow)" />
+  <text x="1228" y="552" class="cardTitle">Normalize</text>
+  <text x="1228" y="582" class="cardText">messages</text>
+  <text x="1228" y="608" class="cardText">runtimeConfig</text>
+  <text x="1228" y="634" class="cardText">sessionId</text>
+
+  <rect x="1018" y="692" width="162" height="146" class="cardBack" filter="url(#softShadow)" />
+  <text x="1046" y="732" class="cardTitle">Mock Stream</text>
+  <text x="1046" y="762" class="cardText">脱离真实模型时</text>
+  <text x="1046" y="788" class="cardText">验证 UI 与协议</text>
+  <text x="1046" y="814" class="tiny">便于联调、回归与教学</text>
+
+  <rect x="1200" y="692" width="162" height="146" class="cardBack" filter="url(#softShadow)" />
+  <text x="1228" y="732" class="cardTitle">Gemini Stream</text>
+  <text x="1228" y="762" class="cardText">读取 API Key / model</text>
+  <text x="1228" y="788" class="cardText">转发请求并接收流</text>
+  <text x="1228" y="814" class="tiny">把上游输出转为统一事件</text>
+
+  <rect x="1430" y="400" width="120" height="200" class="cardModel" filter="url(#softShadow)" />
+  <rect x="1430" y="400" width="120" height="50" rx="18" fill="url(#modelHead)" />
+  <text x="1490" y="435" text-anchor="middle" class="cardTitle">Gemini</text>
+  <text x="1490" y="480" text-anchor="middle" class="cardText">真实模型流式生成</text>
+  <text x="1490" y="508" text-anchor="middle" class="cardText">返回 chunk</text>
+  <text x="1490" y="536" text-anchor="middle" class="cardText">由服务端接管安全</text>
+
+  <rect x="90" y="438" width="210" height="116" class="cardHint" />
+  <text x="118" y="478" class="cardTitle" style="font-size:16px;">设计原则</text>
+  <text x="118" y="508" class="cardText">前端不直连模型</text>
+  <text x="118" y="534" class="cardText">敏感配置优先放 .env</text>
+
+  <rect x="90" y="588" width="210" height="154" class="cardHint" />
+  <text x="118" y="628" class="cardTitle" style="font-size:16px;">统一事件协议</text>
+  <text x="118" y="658" class="cardText">session：回传会话 ID</text>
+  <text x="118" y="684" class="cardText">message：正文分片</text>
+  <text x="118" y="710" class="cardText">done / error：结束态</text>
+
+  <rect x="90" y="776" width="1460" height="146" rx="26" fill="#ffffff" stroke="#d7e2ee" stroke-width="1.2" filter="url(#softShadow)" />
+  <circle cx="124" cy="822" r="8" fill="#60a5fa" />
+  <circle cx="124" cy="856" r="8" fill="#86efac" />
+  <circle cx="124" cy="890" r="8" fill="#fdba74" />
+  <text x="144" y="827" class="legend">蓝色区域：前端体验层，负责输入、渲染、虚拟列表、打字机、重试与本地上下文滑窗。</text>
+  <text x="144" y="861" class="legend">绿色区域：后端权威层，负责请求清洗、CORS、OPTIONS、health、sessionId、SSE 输出与模型调用。</text>
+  <text x="144" y="895" class="legend">橙色区域：上游模型层，只暴露给服务端，不直接把 API Key 暴露给浏览器。</text>
+
+  <path d="M300 316 C330 316 340 316 380 398" class="lineSlate" />
+  <path d="M620 422 C648 422 650 422 660 422" class="lineBlue" />
+  <path d="M780 490 C780 512 780 512 780 528" class="lineBlue" />
+  <path d="M620 598 C638 598 642 598 660 598" class="lineBlue" />
+  <path d="M500 666 C500 690 500 690 500 704" class="lineBlue" />
+  <path d="M900 598 C940 598 970 598 1018 418" class="lineBlue" />
+  <path d="M1140 478 C1100 500 1085 506 1080 512" class="lineSlate" />
+  <path d="M1240 478 C1260 500 1276 504 1288 512" class="lineSlate" />
+  <path d="M1098 658 C1098 678 1098 678 1098 692" class="lineSlate" />
+  <path d="M1280 658 C1280 678 1280 678 1280 692" class="lineSlate" />
+  <path d="M1362 764 C1395 748 1412 710 1440 600" class="lineBlue" />
+  <path d="M1430 498 C1390 498 1378 498 1362 766" class="lineDash" />
+  <path d="M1018 436 C940 452 910 500 900 560" class="lineDash" />
+  <path d="M900 772 C952 772 972 772 1018 772" class="lineBlue" />
+</svg>

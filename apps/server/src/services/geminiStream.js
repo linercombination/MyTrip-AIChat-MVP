@@ -1,0 +1,240 @@
+const RETRY_OPTIONS = {
+  maxAttempts: 4,
+  initialDelayMs: 1200,
+  maxDelayMs: 8000,
+  jitterRatio: 0.35,
+};
+
+export async function* createGeminiStream({
+  apiKey,
+  model,
+  messages,
+  onRetry,
+  signal,
+}) {
+  const requestUrl =
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}` +
+    `:streamGenerateContent?alt=sse&key=${apiKey}`;
+  const requestBody = JSON.stringify({
+    contents: messages.map((message) => ({
+      role: message.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: message.content }],
+    })),
+    generationConfig: {
+      temperature: 0.7,
+      topP: 0.9,
+      maxOutputTokens: 2048,
+    },
+  });
+
+  let attempt = 0;
+  let hasYieldedText = false;
+
+  while (attempt <= RETRY_OPTIONS.maxAttempts) {
+    try {
+      throwIfAborted(signal);
+
+      const response = await fetch(requestUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: requestBody,
+        signal,
+      });
+
+      if (!response.ok || !response.body) {
+        throw await createUpstreamHttpError(response);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        throwIfAborted(signal);
+        const { done, value } = await reader.read();
+        if (done) {
+          return;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split('\n\n');
+        buffer = events.pop() || '';
+
+        for (const event of events) {
+          const dataLines = event
+            .split('\n')
+            .filter((line) => line.startsWith('data:'))
+            .map((line) => line.replace(/^data:\s?/, ''));
+
+          if (!dataLines.length) {
+            continue;
+          }
+
+          const payload = JSON.parse(dataLines.join('\n'));
+          const text = payload?.candidates?.[0]?.content?.parts
+            ?.map((part) => part.text || '')
+            .join('');
+
+          if (text) {
+            hasYieldedText = true;
+            yield text;
+          }
+        }
+      }
+    } catch (error) {
+      if (isAbortError(error) || signal?.aborted) {
+        throw toAbortError();
+      }
+
+      const canRetry = shouldRetryUpstream(error) && !hasYieldedText;
+      attempt += 1;
+
+      if (!canRetry || attempt > RETRY_OPTIONS.maxAttempts) {
+        throw mapGeminiError(error);
+      }
+
+      const delay = getRetryDelay({
+        attempt,
+        initialDelayMs: RETRY_OPTIONS.initialDelayMs,
+        maxDelayMs: RETRY_OPTIONS.maxDelayMs,
+        jitterRatio: RETRY_OPTIONS.jitterRatio,
+        retryAfterMs: error.retryAfterMs,
+      });
+
+      onRetry?.({
+        scope: 'upstream',
+        attempt,
+        maxAttempts: RETRY_OPTIONS.maxAttempts,
+        delayMs: delay,
+        statusCode: error.statusCode || 0,
+      });
+
+      await sleep(delay, signal);
+    }
+  }
+}
+
+function shouldRetryUpstream(error) {
+  if (error?.name === 'TypeError') {
+    return true;
+  }
+
+  return error?.statusCode === 429 || error?.statusCode >= 500;
+}
+
+async function createUpstreamHttpError(response) {
+  const responseText = await safeReadResponseText(response);
+  const error = new Error(
+    readUpstreamMessage(responseText) ||
+      `Gemini request failed with status ${response.status}`,
+  );
+
+  error.name = 'GeminiHttpError';
+  error.statusCode = response.status;
+  error.retryAfterMs = parseRetryAfter(response.headers.get('Retry-After'));
+  return error;
+}
+
+function mapGeminiError(error) {
+  if (error?.statusCode >= 500) {
+    error.message = `Gemini upstream failed with status ${error.statusCode}`;
+  }
+
+  return error;
+}
+
+async function safeReadResponseText(response) {
+  try {
+    return await response.text();
+  } catch {
+    return '';
+  }
+}
+
+function readUpstreamMessage(text) {
+  if (!text) {
+    return '';
+  }
+
+  try {
+    const parsed = JSON.parse(text);
+    return parsed?.error?.message || parsed?.message || '';
+  } catch {
+    return text;
+  }
+}
+
+function getRetryDelay({
+  attempt,
+  initialDelayMs,
+  maxDelayMs,
+  jitterRatio,
+  retryAfterMs,
+}) {
+  if (Number.isFinite(retryAfterMs) && retryAfterMs > 0) {
+    return retryAfterMs;
+  }
+
+  const exponentialDelay = Math.min(
+    maxDelayMs,
+    initialDelayMs * 2 ** (attempt - 1),
+  );
+  const jitterWindow = exponentialDelay * jitterRatio;
+  const jitter = (Math.random() * 2 - 1) * jitterWindow;
+  return Math.max(300, Math.round(exponentialDelay + jitter));
+}
+
+function parseRetryAfter(value) {
+  if (!value) {
+    return null;
+  }
+
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return seconds * 1000;
+  }
+
+  const timestamp = Date.parse(value);
+  if (Number.isNaN(timestamp)) {
+    return null;
+  }
+
+  return Math.max(0, timestamp - Date.now());
+}
+
+function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve();
+    }, ms);
+
+    const abortListener = () => {
+      cleanup();
+      reject(toAbortError());
+    };
+
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abortListener);
+    };
+
+    signal?.addEventListener('abort', abortListener);
+  });
+}
+
+function throwIfAborted(signal) {
+  if (signal?.aborted) {
+    throw toAbortError();
+  }
+}
+
+function isAbortError(error) {
+  return error?.name === 'AbortError';
+}
+
+function toAbortError() {
+  return new DOMException('The request was aborted.', 'AbortError');
+}

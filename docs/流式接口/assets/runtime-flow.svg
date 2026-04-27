@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1260" viewBox="0 0 1680 1260">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fbff" />
+      <stop offset="100%" stop-color="#eef3ff" />
+    </linearGradient>
+    <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#0f172a" flood-opacity="0.12" />
+    </filter>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#334155" flood-opacity="0.08" />
+    </filter>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#2563eb" />
+    </marker>
+    <marker id="arrowSlate" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569" />
+    </marker>
+    <style>
+      .title { font: 700 34px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #ffffff; }
+      .subtitle { font: 15px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: rgba(255,255,255,0.88); }
+      .laneTitle { font: 700 18px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #0f172a; }
+      .laneSub { font: 12px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #64748b; }
+      .stepTitle { font: 700 16px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #0f172a; }
+      .stepText { font: 13px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #334155; }
+      .tiny { font: 12px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #64748b; }
+      .caption { font: 13px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #1e293b; }
+      .laneBg { fill: rgba(255,255,255,0.72); stroke: #dbe4f0; stroke-width: 1.2; rx: 22; }
+      .laneHeader { fill: #ffffff; stroke: #dbe4f0; stroke-width: 1.2; rx: 18; }
+      .step { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.4; rx: 16; }
+      .stepBlue { fill: #eff6ff; stroke: #93c5fd; }
+      .stepGreen { fill: #f0fdf4; stroke: #86efac; }
+      .stepAmber { fill: #fff7ed; stroke: #fdba74; }
+      .note { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; rx: 16; }
+      .abortBox { fill: #fff7ed; stroke: #f59e0b; stroke-width: 1.8; stroke-dasharray: 10 7; rx: 20; }
+      .lineBlue { stroke: #2563eb; stroke-width: 2.8; fill: none; marker-end: url(#arrowBlue); }
+      .lineSlate { stroke: #475569; stroke-width: 2.2; fill: none; marker-end: url(#arrowSlate); }
+      .lineDash { stroke: #64748b; stroke-width: 2.1; fill: none; stroke-dasharray: 8 6; marker-end: url(#arrowSlate); }
+    </style>
+  </defs>
+
+  <rect width="1680" height="1260" fill="url(#bg)" />
+  <circle cx="1510" cy="180" r="180" fill="#dbeafe" opacity="0.45" />
+  <circle cx="200" cy="980" r="180" fill="#fde68a" opacity="0.18" />
+
+  <rect x="40" y="30" width="1600" height="152" rx="30" fill="url(#hero)" filter="url(#shadow)" />
+  <text x="78" y="92" class="title">一次 AI 对话请求的运行流程图</text>
+  <text x="78" y="128" class="subtitle">从输入、上下文滑窗、发起 POST、后端清洗、模型流式返回，到前端打字机渲染与中断控制。</text>
+  <text x="78" y="158" class="subtitle">这张图重点展示：消息如何穿过 UI、Controller、Worker、Server、Gemini，并在异常时如何处理。</text>
+
+  <rect x="40" y="220" width="220" height="930" class="laneBg" />
+  <rect x="290" y="220" width="240" height="930" class="laneBg" />
+  <rect x="560" y="220" width="260" height="930" class="laneBg" />
+  <rect x="850" y="220" width="250" height="930" class="laneBg" />
+  <rect x="1130" y="220" width="280" height="930" class="laneBg" />
+  <rect x="1440" y="220" width="200" height="930" class="laneBg" />
+
+  <rect x="54" y="236" width="192" height="84" class="laneHeader" />
+  <rect x="304" y="236" width="212" height="84" class="laneHeader" />
+  <rect x="574" y="236" width="232" height="84" class="laneHeader" />
+  <rect x="864" y="236" width="222" height="84" class="laneHeader" />
+  <rect x="1144" y="236" width="252" height="84" class="laneHeader" />
+  <rect x="1454" y="236" width="172" height="84" class="laneHeader" />
+
+  <text x="150" y="272" text-anchor="middle" class="laneTitle">用户</text>
+  <text x="150" y="298" text-anchor="middle" class="laneSub">输入与交互</text>
+  <text x="410" y="272" text-anchor="middle" class="laneTitle">前端 UI</text>
+  <text x="410" y="298" text-anchor="middle" class="laneSub">表单、消息列表、停止按钮</text>
+  <text x="690" y="272" text-anchor="middle" class="laneTitle">useChatController</text>
+  <text x="690" y="298" text-anchor="middle" class="laneSub">编排消息生命周期</text>
+  <text x="975" y="272" text-anchor="middle" class="laneTitle">Web Worker</text>
+  <text x="975" y="298" text-anchor="middle" class="laneSub">token 统计与滑窗裁剪</text>
+  <text x="1270" y="272" text-anchor="middle" class="laneTitle">后端 /api/chat</text>
+  <text x="1270" y="298" text-anchor="middle" class="laneSub">清洗、校验、SSE 输出</text>
+  <text x="1540" y="272" text-anchor="middle" class="laneTitle">Gemini</text>
+  <text x="1540" y="298" text-anchor="middle" class="laneSub">真实模型流</text>
+
+  <line x1="150" y1="320" x2="150" y2="1114" stroke="#d4deea" stroke-width="2" stroke-dasharray="6 6" />
+  <line x1="410" y1="320" x2="410" y2="1114" stroke="#d4deea" stroke-width="2" stroke-dasharray="6 6" />
+  <line x1="690" y1="320" x2="690" y2="1114" stroke="#d4deea" stroke-width="2" stroke-dasharray="6 6" />
+  <line x1="975" y1="320" x2="975" y2="1114" stroke="#d4deea" stroke-width="2" stroke-dasharray="6 6" />
+  <line x1="1270" y1="320" x2="1270" y2="1114" stroke="#d4deea" stroke-width="2" stroke-dasharray="6 6" />
+  <line x1="1540" y1="320" x2="1540" y2="1114" stroke="#d4deea" stroke-width="2" stroke-dasharray="6 6" />
+
+  <rect x="80" y="360" width="140" height="74" class="step stepBlue" filter="url(#softShadow)" />
+  <text x="150" y="392" text-anchor="middle" class="stepTitle">1. 输入问题</text>
+  <text x="150" y="418" text-anchor="middle" class="stepText">或点默认 Prompt</text>
+
+  <rect x="335" y="448" width="150" height="74" class="step stepBlue" filter="url(#softShadow)" />
+  <text x="410" y="480" text-anchor="middle" class="stepTitle">2. 点击发送</text>
+  <text x="410" y="506" text-anchor="middle" class="stepText">触发表单提交</text>
+
+  <rect x="600" y="534" width="180" height="88" class="step stepBlue" filter="url(#softShadow)" />
+  <text x="690" y="568" text-anchor="middle" class="stepTitle">3. 本地先落消息</text>
+  <text x="690" y="594" text-anchor="middle" class="stepText">用户消息入库</text>
+  <text x="690" y="614" text-anchor="middle" class="stepText">创建 assistant 占位</text>
+
+  <rect x="885" y="646" width="180" height="92" class="step stepBlue" filter="url(#softShadow)" />
+  <text x="975" y="680" text-anchor="middle" class="stepTitle">4. 计算 token</text>
+  <text x="975" y="706" text-anchor="middle" class="stepText">滑动窗口裁剪上下文</text>
+  <text x="975" y="726" text-anchor="middle" class="tiny">Worker 避免主线程卡顿</text>
+
+  <rect x="600" y="760" width="180" height="88" class="step stepBlue" filter="url(#softShadow)" />
+  <text x="690" y="794" text-anchor="middle" class="stepTitle">5. 发起 POST</text>
+  <text x="690" y="820" text-anchor="middle" class="stepText">fetch + AbortController</text>
+  <text x="690" y="840" text-anchor="middle" class="tiny">准备重试元信息</text>
+
+  <rect x="1170" y="376" width="200" height="94" class="step stepGreen" filter="url(#softShadow)" />
+  <text x="1270" y="410" text-anchor="middle" class="stepTitle">6. 清洗请求体</text>
+  <text x="1270" y="436" text-anchor="middle" class="stepText">read body / 限制大小</text>
+  <text x="1270" y="456" text-anchor="middle" class="stepText">normalize / sessionId</text>
+
+  <rect x="1170" y="534" width="200" height="94" class="step stepGreen" filter="url(#softShadow)" />
+  <text x="1270" y="568" text-anchor="middle" class="stepTitle">7. 调用模型</text>
+  <text x="1270" y="594" text-anchor="middle" class="stepText">读取 .env / 设置中的 key</text>
+  <text x="1270" y="614" text-anchor="middle" class="stepText">转发消息到 Gemini</text>
+
+  <rect x="1475" y="646" width="130" height="88" class="step stepAmber" filter="url(#softShadow)" />
+  <text x="1540" y="680" text-anchor="middle" class="stepTitle">8. 流式输出</text>
+  <text x="1540" y="706" text-anchor="middle" class="stepText">持续返回 chunk</text>
+
+  <rect x="1170" y="760" width="200" height="104" class="step stepGreen" filter="url(#softShadow)" />
+  <text x="1270" y="794" text-anchor="middle" class="stepTitle">9. 统一 SSE 协议</text>
+  <text x="1270" y="820" text-anchor="middle" class="stepText">session / message / done</text>
+  <text x="1270" y="840" text-anchor="middle" class="stepText">必要时输出 error</text>
+
+  <rect x="600" y="900" width="180" height="84" class="step stepBlue" filter="url(#softShadow)" />
+  <text x="690" y="934" text-anchor="middle" class="stepTitle">10. 解析 SSE</text>
+  <text x="690" y="960" text-anchor="middle" class="stepText">decoder + buffer + 分发</text>
+
+  <rect x="335" y="900" width="150" height="84" class="step stepBlue" filter="url(#softShadow)" />
+  <text x="410" y="934" text-anchor="middle" class="stepTitle">11. 打字机刷新</text>
+  <text x="410" y="960" text-anchor="middle" class="stepText">Virtuoso 稳定承载</text>
+
+  <rect x="80" y="900" width="140" height="84" class="step stepBlue" filter="url(#softShadow)" />
+  <text x="150" y="934" text-anchor="middle" class="stepTitle">12. 用户看到</text>
+  <text x="150" y="960" text-anchor="middle" class="stepText">逐字出现的答案</text>
+
+  <rect x="850" y="360" width="250" height="104" class="note" />
+  <text x="975" y="394" text-anchor="middle" class="stepTitle" style="font-size:15px;">为什么要把 tokenizer 放到 Worker</text>
+  <text x="975" y="420" text-anchor="middle" class="stepText">token 统计和裁剪会频繁执行</text>
+  <text x="975" y="440" text-anchor="middle" class="stepText">放主线程容易影响输入与滚动流畅度</text>
+
+  <rect x="1130" y="900" width="380" height="84" class="note" />
+  <text x="1158" y="932" class="stepTitle" style="font-size:15px;">重试分支</text>
+  <text x="1158" y="958" class="stepText">弱网或 5xx 时，可按指数退避 + 随机抖动重试；主动 abort 不应继续自动重试。</text>
+
+  <rect x="60" y="1040" width="1560" height="150" class="abortBox" />
+  <text x="86" y="1076" class="stepTitle" fill="#b45309">可选中断分支</text>
+  <text x="86" y="1112" class="caption">1. 用户点击“停止生成”</text>
+  <text x="86" y="1142" class="caption">2. UI 调用 stopStreaming()</text>
+  <text x="86" y="1172" class="caption">3. Controller 执行 AbortController.abort()</text>
+  <text x="600" y="1112" class="caption">4. 终止网络读取与打字机队列</text>
+  <text x="600" y="1142" class="caption">5. 状态切为 aborted，保留已有内容</text>
+  <text x="600" y="1172" class="caption">6. 不继续自动重试，等待用户下一次明确操作</text>
+
+  <path d="M150 434 C220 434 290 470 335 485" class="lineBlue" />
+  <path d="M485 522 C530 540 560 556 600 570" class="lineBlue" />
+  <path d="M780 612 C850 640 860 648 885 672" class="lineBlue" />
+  <path d="M975 738 C900 760 850 774 780 804" class="lineDash" />
+  <path d="M780 804 C980 786 1030 778 1170 812" class="lineBlue" />
+  <path d="M1170 430 C1010 452 880 520 780 574" class="lineDash" />
+  <path d="M1270 628 C1380 646 1420 662 1475 682" class="lineBlue" />
+  <path d="M1540 734 C1460 752 1410 778 1370 804" class="lineDash" />
+  <path d="M1170 812 C1020 860 930 894 780 932" class="lineBlue" />
+  <path d="M600 942 C560 942 540 942 485 942" class="lineBlue" />
+  <path d="M335 942 C290 942 250 942 220 942" class="lineBlue" />
+</svg>
