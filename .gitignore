@@ -2,4 +2,7 @@ node_modules
 dist
 .DS_Store
 apps/server/.env
-docs
+docs/*
+apps/bench
+apps/virtual-list-demo
+

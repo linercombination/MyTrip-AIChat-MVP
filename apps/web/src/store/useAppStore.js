@@ -36,6 +36,7 @@ export const useAppStore = create(
       runtimeSettings: {
         apiKey: '',
         model: '',
+        baseUrl: '',
       },
       sessionId: '',
       messageMap: new Map([
@@ -57,8 +58,7 @@ export const useAppStore = create(
 
       setTheme: (updater) =>
         set((state) => ({
-          theme:
-            typeof updater === 'function' ? updater(state.theme) : updater,
+          theme: typeof updater === 'function' ? updater(state.theme) : updater,
         })),
       openSettings: () => set({ isSettingsOpen: true }),
       closeSettings: () => set({ isSettingsOpen: false }),
@@ -77,7 +77,11 @@ export const useAppStore = create(
 
           return {
             messageMap: nextMap,
-            messageOrder: [...state.messageOrder, userMessage.id, assistantMessage.id],
+            messageOrder: [
+              ...state.messageOrder,
+              userMessage.id,
+              assistantMessage.id,
+            ],
           };
         }),
 

@@ -10,7 +10,10 @@ export default defineConfig({
         new URL('./node_modules/js-tiktoken/lite.js', import.meta.url),
       ),
       'js-tiktoken/ranks/o200k_base': fileURLToPath(
-        new URL('./node_modules/js-tiktoken/dist/ranks/o200k_base.js', import.meta.url),
+        new URL(
+          './node_modules/js-tiktoken/dist/ranks/o200k_base.js',
+          import.meta.url,
+        ),
       ),
     },
   },

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { env } from 'node:process';
-import { createGeminiStream } from './services/geminiStream.js';
 import { createMockStream } from './services/mockStream.js';
+import { createOpenAiStream } from './services/openaiStream.js';
 import { loadEnvFile } from './utils/loadEnvFile.js';
 import { readJsonBody, sendJson } from './utils/http.js';
 
@@ -55,8 +55,9 @@ const server = createServer(async (req, res) => {
       const runtimeConfig = normalizeRuntimeConfig(payload);
       const sessionId = normalizeSessionId(payload?.sessionId) || randomUUID();
 
-      const apiKey = runtimeConfig.apiKey || env.GEMINI_API_KEY;
-      const model = runtimeConfig.model || env.GEMINI_MODEL;
+      const apiKey = runtimeConfig.apiKey || env.LLM_API_KEY;
+      const model = runtimeConfig.model || env.LLM_MODEL_ID;
+      const baseUrl = runtimeConfig.baseUrl || env.LLM_BASE_URL;
 
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
@@ -68,10 +69,11 @@ const server = createServer(async (req, res) => {
       res.write(formatSseEvent('session', JSON.stringify({ sessionId })));
 
       const stream =
-        apiKey && model
-          ? createGeminiStream({
+        apiKey && model && baseUrl
+          ? createOpenAiStream({
               apiKey,
               model,
+              baseUrl,
               messages,
               onRetry: (meta) => {
                 res.write(formatSseEvent('retry', JSON.stringify(meta)));
@@ -91,7 +93,10 @@ const server = createServer(async (req, res) => {
       res.write('data: [DONE]\n\n');
       res.end();
     } catch (error) {
-      if (streamAbortController.signal.aborted || error?.name === 'AbortError') {
+      if (
+        streamAbortController.signal.aborted ||
+        error?.name === 'AbortError'
+      ) {
         return;
       }
 
@@ -161,6 +166,7 @@ function normalizeRuntimeConfig(payload) {
   return {
     apiKey: typeof payload?.apiKey === 'string' ? payload.apiKey.trim() : '',
     model: typeof payload?.model === 'string' ? payload.model.trim() : '',
+    baseUrl: typeof payload?.baseUrl === 'string' ? payload.baseUrl.trim() : '',
   };
 }
 

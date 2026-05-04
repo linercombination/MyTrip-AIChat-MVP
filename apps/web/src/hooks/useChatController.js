@@ -46,7 +46,9 @@ export function useChatController() {
 
   const sendMessage = useCallback(
     async (overridePrompt) => {
-      const prompt = (overridePrompt ?? useAppStore.getState().composerValue).trim();
+      const prompt = (
+        overridePrompt ?? useAppStore.getState().composerValue
+      ).trim();
 
       if (!prompt || useAppStore.getState().isStreaming) {
         return;
@@ -62,7 +64,10 @@ export function useChatController() {
         content: prompt,
       };
       const assistantMessageId = crypto.randomUUID();
-      const contextWindow = await buildContextWindow([...fullHistory, userMessage]);
+      const contextWindow = await buildContextWindow([
+        ...fullHistory,
+        userMessage,
+      ]);
 
       appendConversation(userMessage, {
         id: assistantMessageId,
@@ -97,6 +102,7 @@ export function useChatController() {
             prompt,
             apiKey: useAppStore.getState().runtimeSettings.apiKey,
             model: useAppStore.getState().runtimeSettings.model,
+            baseUrl: useAppStore.getState().runtimeSettings.baseUrl,
             contextMeta: {
               usedTokens: contextWindow.usedTokens,
               availableBudget: contextWindow.availableBudget,
@@ -175,7 +181,9 @@ export function useChatController() {
   );
 
   const runDemoPrompt = useCallback(() => {
-    sendMessage('请演示流式输出、Markdown 渲染、代码高亮、复制按钮和虚拟列表效果。');
+    sendMessage(
+      '请演示流式输出、Markdown 渲染、代码高亮、复制按钮和虚拟列表效果。',
+    );
   }, [sendMessage]);
 
   return {

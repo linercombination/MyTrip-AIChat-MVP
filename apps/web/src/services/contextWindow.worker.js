@@ -29,7 +29,8 @@ self.addEventListener('message', (event) => {
  * 3. 在固定预算内从近到远回收上下文
  */
 function buildContextWindow(messages, config) {
-  const { maxContextTokens, reservedReplyTokens, maxSingleMessageTokens } = config;
+  const { maxContextTokens, reservedReplyTokens, maxSingleMessageTokens } =
+    config;
   const availableBudget = Math.max(0, maxContextTokens - reservedReplyTokens);
   const normalized = messages.map((message) => ({
     role: message.role,
@@ -82,5 +83,7 @@ function trimMessageToBudget(content, maxTokens) {
     return content;
   }
 
-  return decoder.decode(encoder.decode(tokens.slice(tokens.length - maxTokens)));
+  return decoder.decode(
+    encoder.decode(tokens.slice(tokens.length - maxTokens)),
+  );
 }

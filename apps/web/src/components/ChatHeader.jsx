@@ -9,7 +9,9 @@ export function ChatHeader({
 }) {
   const retryLabel = retryMeta.scope === 'upstream' ? '服务端重试' : '前端重试';
   const retryDelayText =
-    retryMeta.delayMs > 0 ? ` / ${Math.round(retryMeta.delayMs / 100) / 10}s` : '';
+    retryMeta.delayMs > 0
+      ? ` / ${Math.round(retryMeta.delayMs / 100) / 10}s`
+      : '';
   const retryText =
     retryMeta.attempt > 0
       ? `${retryLabel} ${retryMeta.attempt} / ${retryMeta.maxAttempts}${retryDelayText}`
@@ -37,10 +39,18 @@ export function ChatHeader({
         <button className="secondary-button" onClick={onRunDemo} type="button">
           运行 Demo
         </button>
-        <button className="secondary-button" onClick={onOpenSettings} type="button">
+        <button
+          className="secondary-button"
+          onClick={onOpenSettings}
+          type="button"
+        >
           模型设置
         </button>
-        <button className="secondary-button" onClick={onToggleTheme} type="button">
+        <button
+          className="secondary-button"
+          onClick={onToggleTheme}
+          type="button"
+        >
           {themeLabel}
         </button>
       </div>

@@ -63,8 +63,16 @@ input {
   min-height: 100vh;
   overflow: hidden;
   background:
-    radial-gradient(circle at top left, rgba(26, 115, 232, 0.18), transparent 28%),
-    radial-gradient(circle at top right, rgba(15, 157, 88, 0.12), transparent 24%),
+    radial-gradient(
+      circle at top left,
+      rgba(26, 115, 232, 0.18),
+      transparent 28%
+    ),
+    radial-gradient(
+      circle at top right,
+      rgba(15, 157, 88, 0.12),
+      transparent 24%
+    ),
     linear-gradient(180deg, rgba(255, 255, 255, 0.26), transparent 18%),
     var(--bg);
 }
@@ -295,7 +303,10 @@ input {
 .danger-button {
   border: 0;
   cursor: pointer;
-  transition: transform 140ms ease, opacity 140ms ease, background-color 140ms ease;
+  transition:
+    transform 140ms ease,
+    opacity 140ms ease,
+    background-color 140ms ease;
 }
 
 .copy-button:hover,

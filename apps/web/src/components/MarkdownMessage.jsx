@@ -30,18 +30,9 @@ export function MarkdownMessage({ content }) {
       attributes: {
         ...defaultSchema.attributes,
         // 代码高亮会给 code / span / div 注入 className，这里需要在 sanitize 阶段显式放行。
-        code: [
-          ...(defaultSchema.attributes?.code || []),
-          ['className'],
-        ],
-        span: [
-          ...(defaultSchema.attributes?.span || []),
-          ['className'],
-        ],
-        div: [
-          ...(defaultSchema.attributes?.div || []),
-          ['className'],
-        ],
+        code: [...(defaultSchema.attributes?.code || []), ['className']],
+        span: [...(defaultSchema.attributes?.span || []), ['className']],
+        div: [...(defaultSchema.attributes?.div || []), ['className']],
       },
     }),
     [],

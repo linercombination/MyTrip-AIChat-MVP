@@ -1,15 +1,9 @@
 import { useEffect, useState } from 'react';
 
-export function SettingsDialog({
-  isOpen,
-  initialSettings,
-  onClose,
-  onSave,
-}) {
+export function SettingsDialog({ isOpen, initialSettings, onClose, onSave }) {
   const [draft, setDraft] = useState(initialSettings);
 
   useEffect(() => {
-    // 每次弹窗重新打开或外部设置变化时，都同步一份最新草稿，避免编辑旧值。
     setDraft(initialSettings);
   }, [initialSettings]);
 
@@ -37,20 +31,23 @@ export function SettingsDialog({
         </div>
 
         <label className="settings-field">
-          <span>Gemini API Key</span>
+          <span>LLM API Key</span>
           <input
             className="settings-input"
             type="password"
             value={draft.apiKey}
             onChange={(event) =>
-              setDraft((current) => ({ ...current, apiKey: event.target.value }))
+              setDraft((current) => ({
+                ...current,
+                apiKey: event.target.value,
+              }))
             }
             placeholder="未填写时使用服务端 .env"
           />
         </label>
 
         <label className="settings-field">
-          <span>Gemini Model</span>
+          <span>LLM Model</span>
           <input
             className="settings-input"
             type="text"
@@ -58,19 +55,36 @@ export function SettingsDialog({
             onChange={(event) =>
               setDraft((current) => ({ ...current, model: event.target.value }))
             }
-            placeholder="例如 gemini-2.5-flash"
+            placeholder="例如 coding-glm-4.7-free"
+          />
+        </label>
+
+        <label className="settings-field">
+          <span>LLM Base URL</span>
+          <input
+            className="settings-input"
+            type="text"
+            value={draft.baseUrl}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                baseUrl: event.target.value,
+              }))
+            }
+            placeholder="例如 https://aihubmix.com/v1"
           />
         </label>
 
         <p className="settings-note">
-          本地填写的 Key 和 Model 仅保存在当前浏览器，用于覆盖服务端默认 `.env` 配置。
+          本地填写的 Key、Model 和 Base URL
+          仅保存在当前浏览器，用于覆盖服务端默认 `.env` 配置。
         </p>
 
         <div className="settings-actions">
           <button
             className="secondary-button"
             type="button"
-            onClick={() => setDraft({ apiKey: '', model: '' })}
+            onClick={() => setDraft({ apiKey: '', model: '', baseUrl: '' })}
           >
             清空覆盖
           </button>

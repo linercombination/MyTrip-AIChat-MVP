@@ -5,26 +5,25 @@ const RETRY_OPTIONS = {
   jitterRatio: 0.35,
 };
 
-export async function* createGeminiStream({
+export async function* createOpenAiStream({
   apiKey,
   model,
+  baseUrl,
   messages,
   onRetry,
   signal,
 }) {
-  const requestUrl =
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}` +
-    `:streamGenerateContent?alt=sse&key=${apiKey}`;
+  const requestUrl = buildChatCompletionsUrl(baseUrl);
   const requestBody = JSON.stringify({
-    contents: messages.map((message) => ({
-      role: message.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: message.content }],
+    model,
+    messages: messages.map((message) => ({
+      role: normalizeRole(message.role),
+      content: message.content,
     })),
-    generationConfig: {
-      temperature: 0.7,
-      topP: 0.9,
-      maxOutputTokens: 2048,
-    },
+    stream: true,
+    temperature: 0.7,
+    top_p: 0.9,
+    max_tokens: 2048,
   });
 
   let attempt = 0;
@@ -38,6 +37,7 @@ export async function* createGeminiStream({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
         },
         body: requestBody,
         signal,
@@ -66,20 +66,21 @@ export async function* createGeminiStream({
           const dataLines = event
             .split('\n')
             .filter((line) => line.startsWith('data:'))
-            .map((line) => line.replace(/^data:\s?/, ''));
+            .map((line) => line.replace(/^data:\s?/, '').trim())
+            .filter(Boolean);
 
-          if (!dataLines.length) {
-            continue;
-          }
+          for (const line of dataLines) {
+            if (line === '[DONE]') {
+              return;
+            }
 
-          const payload = JSON.parse(dataLines.join('\n'));
-          const text = payload?.candidates?.[0]?.content?.parts
-            ?.map((part) => part.text || '')
-            .join('');
+            const payload = JSON.parse(line);
+            const text = payload?.choices?.[0]?.delta?.content || '';
 
-          if (text) {
-            hasYieldedText = true;
-            yield text;
+            if (text) {
+              hasYieldedText = true;
+              yield text;
+            }
           }
         }
       }
@@ -92,7 +93,7 @@ export async function* createGeminiStream({
       attempt += 1;
 
       if (!canRetry || attempt > RETRY_OPTIONS.maxAttempts) {
-        throw mapGeminiError(error);
+        throw mapOpenAiError(error);
       }
 
       const delay = getRetryDelay({
@@ -116,6 +117,21 @@ export async function* createGeminiStream({
   }
 }
 
+function buildChatCompletionsUrl(baseUrl) {
+  const normalizedBaseUrl = String(baseUrl || '')
+    .trim()
+    .replace(/\/+$/, '');
+  return `${normalizedBaseUrl}/chat/completions`;
+}
+
+function normalizeRole(role) {
+  if (role === 'system' || role === 'assistant') {
+    return role;
+  }
+
+  return 'user';
+}
+
 function shouldRetryUpstream(error) {
   if (error?.name === 'TypeError') {
     return true;
@@ -128,18 +144,18 @@ async function createUpstreamHttpError(response) {
   const responseText = await safeReadResponseText(response);
   const error = new Error(
     readUpstreamMessage(responseText) ||
-      `Gemini request failed with status ${response.status}`,
+      `LLM request failed with status ${response.status}`,
   );
 
-  error.name = 'GeminiHttpError';
+  error.name = 'OpenAiHttpError';
   error.statusCode = response.status;
   error.retryAfterMs = parseRetryAfter(response.headers.get('Retry-After'));
   return error;
 }
 
-function mapGeminiError(error) {
+function mapOpenAiError(error) {
   if (error?.statusCode >= 500) {
-    error.message = `Gemini upstream failed with status ${error.statusCode}`;
+    error.message = `LLM upstream failed with status ${error.statusCode}`;
   }
 
   return error;

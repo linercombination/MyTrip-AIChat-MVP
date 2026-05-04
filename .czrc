@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Zhengqbbb/cz-git/refs/tags/v1.12.0/docs/public/schema/cz-git.json",
+  "path": "cz-git",
+  "types": [
+    { "value": "feat", "name": "feat: 新功能" },
+    { "value": "fix", "name": "fix: 修复问题" },
+    { "value": "docs", "name": "docs: 文档变更" },
+    { "value": "style", "name": "style: 代码风格调整" },
+    { "value": "refactor", "name": "refactor: 重构" },
+    { "value": "perf", "name": "perf: 性能优化" },
+    { "value": "test", "name": "test: 测试相关" },
+    { "value": "build", "name": "build: 构建或依赖变更" },
+    { "value": "ci", "name": "ci: CI/CD 变更" },
+    { "value": "chore", "name": "chore: 杂项维护" },
+    { "value": "revert", "name": "revert: 回滚提交" }
+  ],
+  "scopes": [
+    "root",
+    "web",
+    "server",
+    "bench",
+    "virtual-list-demo",
+    "docs",
+    "openspec"
+  ],
+  "messages": {
+    "type": "请选择本次提交的类型：",
+    "scope": "请选择影响范围（可选）：",
+    "subject": "请简要描述本次改动：",
+    "body": "请填写更详细的说明（可选）：",
+    "breaking": "是否包含破坏性变更？",
+    "breakingBody": "请描述破坏性变更内容：",
+    "breakingChanges": "请填写 BREAKING CHANGE：",
+    "footerPrefixesSelect": "请选择关联 footer 前缀：",
+    "customFooterPrefix": "请输入自定义 footer 前缀：",
+    "footer": "请输入要关闭的 issue，例如: #123（可选）：",
+    "confirmCommit": "确认使用以上信息创建提交？"
+  },
+  "allowCustomScopes": true,
+  "allowBreakingChanges": [
+    "feat",
+    "fix"
+  ],
+  "subjectLimit": 100
+}

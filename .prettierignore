@@ -1,0 +1,8 @@
+node_modules
+dist
+.git
+.husky/_
+.claude
+.codex
+coverage
+pnpm-lock.yaml

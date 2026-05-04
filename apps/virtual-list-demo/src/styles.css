@@ -1,0 +1,251 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #eef4f7;
+  color: #17212b;
+  --surface: rgba(255, 255, 255, 0.9);
+  --surface-strong: #ffffff;
+  --border: rgba(23, 33, 43, 0.12);
+  --accent: #0e6a5d;
+  --accent-soft: #dff6ef;
+  --text-soft: #5f7282;
+  --shadow: 0 18px 50px rgba(17, 26, 35, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background:
+    radial-gradient(circle at top left, rgba(14, 106, 93, 0.18), transparent 26%),
+    radial-gradient(circle at top right, rgba(28, 118, 255, 0.12), transparent 24%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent 18%),
+    #eef4f7;
+}
+
+button {
+  font: inherit;
+}
+
+.app-shell {
+  width: min(1280px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 26px 0 34px;
+}
+
+.hero,
+.explain-panel,
+.virtual-list-shell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr);
+  gap: 24px;
+  padding: 28px;
+}
+
+.eyebrow,
+.row-kicker {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.hero h1,
+.explain-panel h2,
+.demo-row h3 {
+  margin: 0;
+}
+
+.hero-copy,
+.row-copy,
+.row-details p,
+.explain-panel li {
+  color: var(--text-soft);
+  line-height: 1.7;
+}
+
+.control-stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chip-button,
+.ghost-button {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-strong);
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.chip-button:hover,
+.ghost-button:hover {
+  transform: translateY(-1px);
+}
+
+.chip-button {
+  padding: 11px 15px;
+}
+
+.chip-button.is-active {
+  background: var(--accent-soft);
+  color: #0c5c51;
+  border-color: rgba(14, 106, 93, 0.24);
+}
+
+.ghost-button {
+  padding: 8px 12px;
+}
+
+.explain-panel {
+  margin-top: 18px;
+  padding: 22px 24px;
+}
+
+.explain-panel ol {
+  margin: 14px 0 0;
+  padding-left: 20px;
+}
+
+.virtual-list-shell {
+  margin-top: 18px;
+  padding: 22px;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.metric-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+}
+
+.metric-label {
+  color: var(--text-soft);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.virtual-scroller {
+  height: 68vh;
+  min-height: 620px;
+  margin-top: 18px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.95));
+  overflow: auto;
+}
+
+.spacer {
+  position: relative;
+  width: 100%;
+}
+
+.window-layer {
+  /* display: flex; */
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+}
+
+.demo-row {
+  margin: 12px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+}
+
+.demo-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.row-details {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #f5fafc;
+}
+
+.row-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    width: min(100%, calc(100% - 20px));
+    padding: 14px 0 24px;
+  }
+
+  .hero,
+  .explain-panel,
+  .virtual-list-shell {
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .virtual-scroller {
+    min-height: 520px;
+    height: 62vh;
+  }
+
+  .demo-row-head,
+  .row-meta {
+    flex-direction: column;
+  }
+}

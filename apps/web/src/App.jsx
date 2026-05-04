@@ -16,8 +16,7 @@ const quickPrompts = [
   {
     id: 'budget-plan',
     label: '预算控制方案',
-    prompt:
-      '我想去上海玩 2 天，预算 1500 元以内，请给我一份高性价比行程安排。',
+    prompt: '我想去上海玩 2 天，预算 1500 元以内，请给我一份高性价比行程安排。',
   },
   {
     id: 'packing-list',
