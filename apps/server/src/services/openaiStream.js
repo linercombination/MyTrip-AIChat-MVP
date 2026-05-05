@@ -50,38 +50,36 @@ export async function* createOpenAiStream({
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
-
+      console.log('开始从LLM获取数据');
       while (true) {
         throwIfAborted(signal);
         const { done, value } = await reader.read();
         if (done) {
+          console.log('停止从LLM获取数据');
+          // flush decoder 的尾字节，并处理未以空行结束的最后一个 SSE 事件。
+          buffer = normalizeSseBuffer(buffer + decoder.decode());
+          const { deltas } = readSseTextDeltas([buffer]);
+          for (const text of deltas) {
+            hasYieldedText = true;
+            yield text;
+          }
+          console.log('LLM获取的数据输出完毕');
           return;
         }
 
-        buffer += decoder.decode(value, { stream: true });
+        buffer = normalizeSseBuffer(
+          buffer + decoder.decode(value, { stream: true }),
+        );
         const events = buffer.split('\n\n');
         buffer = events.pop() || '';
 
-        for (const event of events) {
-          const dataLines = event
-            .split('\n')
-            .filter((line) => line.startsWith('data:'))
-            .map((line) => line.replace(/^data:\s?/, '').trim())
-            .filter(Boolean);
-
-          for (const line of dataLines) {
-            if (line === '[DONE]') {
-              return;
-            }
-
-            const payload = JSON.parse(line);
-            const text = payload?.choices?.[0]?.delta?.content || '';
-
-            if (text) {
-              hasYieldedText = true;
-              yield text;
-            }
-          }
+        const { deltas, done: streamDone } = readSseTextDeltas(events);
+        for (const text of deltas) {
+          hasYieldedText = true;
+          yield text;
+        }
+        if (streamDone) {
+          return;
         }
       }
     } catch (error) {
@@ -122,6 +120,42 @@ function buildChatCompletionsUrl(baseUrl) {
     .trim()
     .replace(/\/+$/, '');
   return `${normalizedBaseUrl}/chat/completions`;
+}
+
+function normalizeSseBuffer(text) {
+  return String(text || '').replace(/\r\n/g, '\n');
+}
+
+function readSseTextDeltas(events) {
+  const list = Array.isArray(events) ? events : [events];
+  const deltas = [];
+
+  for (const event of list) {
+    if (!event) {
+      continue;
+    }
+
+    const dataLines = event
+      .split('\n')
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.replace(/^data:\s?/, '').trim())
+      .filter(Boolean);
+
+    for (const line of dataLines) {
+      if (line === '[DONE]') {
+        return { deltas, done: true };
+      }
+
+      const payload = JSON.parse(line);
+      const text = payload?.choices?.[0]?.delta?.content || '';
+
+      if (text) {
+        deltas.push(text);
+      }
+    }
+  }
+
+  return { deltas, done: false };
 }
 
 function normalizeRole(role) {

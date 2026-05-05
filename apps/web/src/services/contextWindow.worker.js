@@ -7,18 +7,32 @@ const decoder = new TextDecoder();
 self.addEventListener('message', (event) => {
   const { type, taskId, payload } = event.data || {};
 
-  if (type !== 'build-context-window') {
+  if (type === 'build-context-window') {
+    try {
+      const result = buildContextWindow(payload.messages, payload.config);
+      self.postMessage({ taskId, result });
+    } catch (error) {
+      self.postMessage({
+        taskId,
+        error: error instanceof Error ? error.message : 'Unknown worker error',
+      });
+    }
     return;
   }
 
-  try {
-    const result = buildContextWindow(payload.messages, payload.config);
-    self.postMessage({ taskId, result });
-  } catch (error) {
-    self.postMessage({
-      taskId,
-      error: error instanceof Error ? error.message : 'Unknown worker error',
-    });
+  if (type === 'estimate-messages-tokens') {
+    try {
+      const totalTokens = (payload?.messages || []).reduce(
+        (sum, message) => sum + countMessageTokens(message?.content || ''),
+        0,
+      );
+      self.postMessage({ taskId, result: { totalTokens } });
+    } catch (error) {
+      self.postMessage({
+        taskId,
+        error: error instanceof Error ? error.message : 'Unknown worker error',
+      });
+    }
   }
 });
 

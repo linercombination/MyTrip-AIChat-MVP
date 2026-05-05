@@ -72,29 +72,24 @@ export function MarkdownMessage({ content }) {
               </div>
             );
           },
-          code({ inline, className, children, ...props }) {
-            const text = String(children).replace(/\n$/, '');
+          // 仅拦截 <pre>：block code 在 markdown 里始终是 <pre><code>，
+          // 而 inline code 直接是裸 <code>。这样自定义壳层不会出现在段落 <p> 里，
+          // 避免 React 抛出 validateDOMNesting 警告。
+          pre({ children }) {
+            const codeNode = Array.isArray(children) ? children[0] : children;
+            const codeProps = codeNode?.props || {};
+            const codeClassName = codeProps.className || '';
+            const text = String(codeProps.children || '').replace(/\n$/, '');
+            const language =
+              /language-([\w-]+)/.exec(codeClassName)?.[1] || 'code';
 
-            if (inline) {
-              return (
-                <code className={className} {...props}>
-                  {children}
-                </code>
-              );
-            }
-
-            // 代码块用自定义壳层承载语言标识和复制按钮，避免直接依赖第三方默认样式。
             return (
               <div className="markdown-block is-code">
                 <div className="block-actions">
-                  <span>{className || 'code'}</span>
+                  <span>{language}</span>
                   <CopyButton text={text} />
                 </div>
-                <pre>
-                  <code className={className} {...props}>
-                    {children}
-                  </code>
-                </pre>
+                <pre>{children}</pre>
               </div>
             );
           },

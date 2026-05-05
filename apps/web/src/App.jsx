@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChatComposer } from './components/ChatComposer';
 import { ChatHeader } from './components/ChatHeader';
 import { MessageList } from './components/MessageList';
@@ -38,11 +38,24 @@ function App() {
   const runtimeSettings = useAppStore((state) => state.runtimeSettings);
   const connectionState = useAppStore((state) => state.connectionState);
   const retryMeta = useAppStore((state) => state.retryMeta);
+  const summaryFallbackToastShown = useAppStore(
+    (state) => state.summaryFallbackToastShown,
+  );
   const setTheme = useAppStore((state) => state.setTheme);
   const openSettings = useAppStore((state) => state.openSettings);
   const closeSettings = useAppStore((state) => state.closeSettings);
   const saveRuntimeSettings = useAppStore((state) => state.saveRuntimeSettings);
   const setComposerValue = useAppStore((state) => state.setComposerValue);
+  const [toastVisible, setToastVisible] = useState(false);
+
+  useEffect(() => {
+    if (!summaryFallbackToastShown) {
+      return undefined;
+    }
+    setToastVisible(true);
+    const timer = setTimeout(() => setToastVisible(false), 4000);
+    return () => clearTimeout(timer);
+  }, [summaryFallbackToastShown]);
   const {
     messages,
     composerValue,
@@ -97,6 +110,12 @@ function App() {
         onClose={closeSettings}
         onSave={saveRuntimeSettings}
       />
+
+      {toastVisible ? (
+        <div className="app-toast" role="status" aria-live="polite">
+          摘要失败，已使用截断模式
+        </div>
+      ) : null}
     </div>
   );
 }

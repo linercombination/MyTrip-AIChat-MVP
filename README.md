@@ -17,6 +17,31 @@
 - 手动中断生成
 - 虚拟列表与不定高消息渲染
 - 本地保存运行时模型配置
+- 长对话上下文摘要（基于小模型 + 服务端缓存 + 失败回退到滑窗截断）
+
+## 上下文摘要 + 运行时配置
+
+当对话超过设定的 token 预算时，前端会先调用服务端的 `POST /api/summarize` 端点，把更早的历史压缩为一条中文 system 摘要，再拼接「最近 N 条原文 + 当前用户输入」一起发往主对话端点。摘要请求失败或超时时会自动回退到原有的滑窗截断逻辑，主对话流不被打断。
+
+服务端环境变量（`apps/server/.env`）：
+
+- `LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL_ID`：主模型与摘要模型共用同一接入凭证（OpenAI 兼容协议）。
+- `LLM_SUMMARY_MODEL_ID`：可选。专用于摘要的小模型 ID；缺省时回落到 `LLM_MODEL_ID`。
+
+前端「运行时配置」面板（右上角设置按钮）仅包含以下四个字段：
+
+- 主模型 ID（`mainModel`）：留空则使用服务端 `LLM_MODEL_ID`。
+- 摘要模型 ID（`summaryModel`）：留空则按 `LLM_SUMMARY_MODEL_ID → LLM_MODEL_ID` 优先级回退。
+- 上下文 token 预算（`contextBudget`）：默认 2400；超过此预算时触发摘要。必须为正整数。
+- 保留近 N 条原文（`keepRecentN`）：默认 6；超预算时这 N 条原文与当前输入一起发送。必须为正整数。
+
+LLM API Key 与 Base URL 不在面板中暴露，统一由服务端 `.env` 提供。
+
+已知限制：
+
+- 摘要缓存仅 in-memory（容量 200，进程重启即清空）。
+- 摘要默认以中文输出，英文对话场景可能不够自然。
+- 单会话内、相同消息序列与摘要模型 ID 才能命中缓存。
 
 ## 启动方式
 
@@ -70,6 +95,7 @@ docs(readme): 完善项目说明
 
 ```bash
 PORT=3001
+LLM_RUNTIME_MODE=test
 LLM_API_KEY=your_api_key
 LLM_MODEL_ID=coding-glm-4.7-free
 LLM_BASE_URL=https://aihubmix.com/v1
@@ -80,9 +106,14 @@ MAX_BODY_SIZE_BYTES=1048576
 
 说明：
 
+- `LLM_RUNTIME_MODE` 用于切换运行模式：
+  - `develop`：只走本地 mock，不调用真实聊天模型；`POST /api/summarize` 会主动跳过，前端静默回退到滑动窗裁剪
+  - `test`：使用开发者在 `apps/server/.env` 中配置的 `LLM_API_KEY`、`LLM_MODEL_ID`、`LLM_BASE_URL`
+  - `product`：优先使用用户在前端运行时配置里传入的 `apiKey`、`model`、`baseUrl`；如果用户未填写，则回退到服务端 `.env` 中的开发者配置
 - `LLM_API_KEY`、`LLM_MODEL_ID`、`LLM_BASE_URL` 用于接入底层模型
+- `LLM_SUMMARY_MODEL_ID` 可选，专用于摘要的小模型 ID；缺省时回落到 `LLM_MODEL_ID`
 - `SERPAPI_API_KEY` 预留给后续搜索能力
-- 前端右上角的“模型设置”会覆盖本地浏览器中的 `apiKey / model / baseUrl`
+- 前端右上角的「运行时配置」面板可在浏览器侧覆盖 `mainModel / summaryModel / contextBudget / keepRecentN`；API Key 与 Base URL 不在面板中暴露，统一由服务端 `.env` 提供
 
 ## 适用场景
 
