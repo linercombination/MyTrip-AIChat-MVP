@@ -45,6 +45,7 @@ function App() {
   const openSettings = useAppStore((state) => state.openSettings);
   const closeSettings = useAppStore((state) => state.closeSettings);
   const saveRuntimeSettings = useAppStore((state) => state.saveRuntimeSettings);
+  const setResponseMode = useAppStore((state) => state.setResponseMode);
   const setComposerValue = useAppStore((state) => state.setComposerValue);
   const [toastVisible, setToastVisible] = useState(false);
 
@@ -100,6 +101,8 @@ function App() {
             onSubmit={() => sendMessage()}
             onStop={stopStreaming}
             isStreaming={isStreaming}
+            responseMode={runtimeSettings.responseMode}
+            onResponseModeChange={setResponseMode}
           />
         </section>
       </main>

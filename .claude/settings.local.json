@@ -17,7 +17,9 @@
       "Bash(pnpm --filter @apps/web build)",
       "Bash(pnpm --filter @mytrip/web build)",
       "Bash(echo \"format=$?\")",
-      "Bash(node --check apps/server/src/services/openaiStream.js)"
+      "Bash(node --check apps/server/src/services/openaiStream.js)",
+      "Bash(openspec new *)",
+      "Bash(openspec list *)"
     ]
   }
 }

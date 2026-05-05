@@ -138,6 +138,7 @@ export function useChatController() {
             apiKey: useAppStore.getState().runtimeSettings.apiKey,
             model: useAppStore.getState().runtimeSettings.model,
             baseUrl: useAppStore.getState().runtimeSettings.baseUrl,
+            mode: useAppStore.getState().runtimeSettings.responseMode,
             contextMeta: {
               summaryUsed: Boolean(contextWindow.summaryUsed),
               fallbackReason: contextWindow.fallbackReason || '',

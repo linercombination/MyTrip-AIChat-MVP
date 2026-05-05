@@ -5,114 +5,223 @@ const RETRY_OPTIONS = {
   jitterRatio: 0.35,
 };
 
+// 三种响应长度模式的上游请求映射。fast/think 在 messages 末尾追加压缩提示；
+// deep 不追加，由接续逻辑兜底完整性。
+const MODE_CONFIG = {
+  fast: {
+    maxTokens: 1024,
+    suffix: '请把答案压缩在约 800 token 之内，言简意赅。',
+  },
+  think: {
+    maxTokens: 2048,
+    suffix: '请把答案压缩在约 1800 token 之内。',
+  },
+  deep: {
+    maxTokens: 4096,
+    suffix: null,
+  },
+};
+
+const DEFAULT_MODE = 'think';
+const MAX_CONTINUATIONS = 3;
+const MAX_ACCUMULATED_TOKENS = 8000;
+const TOKEN_PER_CHAR = 1 / 1.5; // 字符数 / 1.5 估算 token，避免引入服务端 tokenizer。
+const CONTINUATION_PROMPT = '请基于上文继续，不要重复已有内容。';
+const CONTINUATION_LIMIT_NOTICE_ROUNDS =
+  '\n\n> 输出已达接续上限（接续轮数已用尽），已自动结束。';
+const CONTINUATION_LIMIT_NOTICE_TOKENS =
+  '\n\n> 输出已达接续上限（累计输出量），已自动结束。';
+
 export async function* createOpenAiStream({
   apiKey,
   model,
   baseUrl,
   messages,
+  mode,
   onRetry,
   signal,
 }) {
+  const resolvedMode = MODE_CONFIG[mode] ? mode : DEFAULT_MODE;
+  const config = MODE_CONFIG[resolvedMode];
+  const continuationsEnabled = resolvedMode === 'deep';
+
   const requestUrl = buildChatCompletionsUrl(baseUrl);
-  const requestBody = JSON.stringify({
-    model,
-    messages: messages.map((message) => ({
-      role: normalizeRole(message.role),
-      content: message.content,
-    })),
-    stream: true,
-    temperature: 0.7,
-    top_p: 0.9,
-    max_tokens: 2048,
-  });
+  const baseMessages = messages.map((message) => ({
+    role: normalizeRole(message.role),
+    content: message.content,
+  }));
 
-  let attempt = 0;
-  let hasYieldedText = false;
+  let continuationCount = 0;
+  let yieldedTextSoFar = '';
+  console.log('开始从LLM获取数据', { mode: resolvedMode });
 
-  while (attempt <= RETRY_OPTIONS.maxAttempts) {
-    try {
-      throwIfAborted(signal);
+  while (true) {
+    const roundMessages = buildRoundMessages({
+      baseMessages,
+      suffix: config.suffix,
+      continuationCount,
+      yieldedTextSoFar,
+    });
+    const requestBody = JSON.stringify({
+      model,
+      messages: roundMessages,
+      stream: true,
+      temperature: 0.7,
+      top_p: 0.9,
+      max_tokens: config.maxTokens,
+    });
 
-      const response = await fetch(requestUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: requestBody,
-        signal,
-      });
+    let attempt = 0;
+    let hasYieldedTextThisRound = false;
+    let lastFinishReason = null;
+    let roundDone = false;
 
-      if (!response.ok || !response.body) {
-        throw await createUpstreamHttpError(response);
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      console.log('开始从LLM获取数据');
-      while (true) {
+    // 单轮 retry 循环（5xx/429/网络错误内部重试）；与之前行为一致。
+    while (!roundDone && attempt <= RETRY_OPTIONS.maxAttempts) {
+      try {
         throwIfAborted(signal);
-        const { done, value } = await reader.read();
-        if (done) {
-          console.log('停止从LLM获取数据');
-          // flush decoder 的尾字节，并处理未以空行结束的最后一个 SSE 事件。
-          buffer = normalizeSseBuffer(buffer + decoder.decode());
-          const { deltas } = readSseTextDeltas([buffer]);
+
+        const response = await fetch(requestUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: requestBody,
+          signal,
+        });
+
+        if (!response.ok || !response.body) {
+          throw await createUpstreamHttpError(response);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          throwIfAborted(signal);
+          const { done, value } = await reader.read();
+          if (done) {
+            buffer = normalizeSseBuffer(buffer + decoder.decode());
+            const { deltas, finishReason } = readSseTextDeltas([buffer]);
+            if (finishReason) {
+              lastFinishReason = finishReason;
+            }
+            for (const text of deltas) {
+              hasYieldedTextThisRound = true;
+              yieldedTextSoFar += text;
+              yield text;
+            }
+            roundDone = true;
+            break;
+          }
+
+          buffer = normalizeSseBuffer(
+            buffer + decoder.decode(value, { stream: true }),
+          );
+          const events = buffer.split('\n\n');
+          buffer = events.pop() || '';
+
+          const {
+            deltas,
+            done: streamDone,
+            finishReason,
+          } = readSseTextDeltas(events);
+          if (finishReason) {
+            lastFinishReason = finishReason;
+          }
           for (const text of deltas) {
-            hasYieldedText = true;
+            hasYieldedTextThisRound = true;
+            yieldedTextSoFar += text;
             yield text;
           }
-          console.log('LLM获取的数据输出完毕');
-          return;
+          if (streamDone) {
+            roundDone = true;
+            break;
+          }
+        }
+      } catch (error) {
+        if (isAbortError(error) || signal?.aborted) {
+          throw toAbortError();
         }
 
-        buffer = normalizeSseBuffer(
-          buffer + decoder.decode(value, { stream: true }),
-        );
-        const events = buffer.split('\n\n');
-        buffer = events.pop() || '';
+        // 已经有内容 yield 出去就不能重试整轮（会造成内容重复）。
+        const canRetry = shouldRetryUpstream(error) && !hasYieldedTextThisRound;
+        attempt += 1;
 
-        const { deltas, done: streamDone } = readSseTextDeltas(events);
-        for (const text of deltas) {
-          hasYieldedText = true;
-          yield text;
+        if (!canRetry || attempt > RETRY_OPTIONS.maxAttempts) {
+          throw mapOpenAiError(error);
         }
-        if (streamDone) {
-          return;
-        }
+
+        const delay = getRetryDelay({
+          attempt,
+          initialDelayMs: RETRY_OPTIONS.initialDelayMs,
+          maxDelayMs: RETRY_OPTIONS.maxDelayMs,
+          jitterRatio: RETRY_OPTIONS.jitterRatio,
+          retryAfterMs: error.retryAfterMs,
+        });
+
+        onRetry?.({
+          scope: 'upstream',
+          attempt,
+          maxAttempts: RETRY_OPTIONS.maxAttempts,
+          delayMs: delay,
+          statusCode: error.statusCode || 0,
+        });
+
+        await sleep(delay, signal);
       }
-    } catch (error) {
-      if (isAbortError(error) || signal?.aborted) {
-        throw toAbortError();
-      }
-
-      const canRetry = shouldRetryUpstream(error) && !hasYieldedText;
-      attempt += 1;
-
-      if (!canRetry || attempt > RETRY_OPTIONS.maxAttempts) {
-        throw mapOpenAiError(error);
-      }
-
-      const delay = getRetryDelay({
-        attempt,
-        initialDelayMs: RETRY_OPTIONS.initialDelayMs,
-        maxDelayMs: RETRY_OPTIONS.maxDelayMs,
-        jitterRatio: RETRY_OPTIONS.jitterRatio,
-        retryAfterMs: error.retryAfterMs,
-      });
-
-      onRetry?.({
-        scope: 'upstream',
-        attempt,
-        maxAttempts: RETRY_OPTIONS.maxAttempts,
-        delayMs: delay,
-        statusCode: error.statusCode || 0,
-      });
-
-      await sleep(delay, signal);
     }
+
+    // 单轮（含可能的重试）已结束，根据 finish_reason 决定是否接续。
+    if (!continuationsEnabled) {
+      console.log('LLM获取的数据输出完毕', { mode: resolvedMode });
+      return;
+    }
+    if (lastFinishReason !== 'length') {
+      console.log('LLM获取的数据输出完毕', {
+        mode: resolvedMode,
+        finishReason: lastFinishReason,
+      });
+      return;
+    }
+    if (continuationCount >= MAX_CONTINUATIONS) {
+      console.log('深度模式命中接续轮数上限，停止接续', { continuationCount });
+      yield CONTINUATION_LIMIT_NOTICE_ROUNDS;
+      return;
+    }
+    if (yieldedTextSoFar.length * TOKEN_PER_CHAR >= MAX_ACCUMULATED_TOKENS) {
+      console.log('深度模式命中累计 token 上限，停止接续', {
+        yieldedChars: yieldedTextSoFar.length,
+      });
+      yield CONTINUATION_LIMIT_NOTICE_TOKENS;
+      return;
+    }
+
+    continuationCount += 1;
+    console.log('深度模式触发接续', {
+      round: continuationCount,
+      yieldedChars: yieldedTextSoFar.length,
+    });
   }
+}
+
+function buildRoundMessages({
+  baseMessages,
+  suffix,
+  continuationCount,
+  yieldedTextSoFar,
+}) {
+  const messages = [...baseMessages];
+  if (suffix) {
+    messages.push({ role: 'system', content: suffix });
+  }
+  if (continuationCount > 0) {
+    messages.push({ role: 'assistant', content: yieldedTextSoFar });
+    messages.push({ role: 'system', content: CONTINUATION_PROMPT });
+  }
+  return messages;
 }
 
 function buildChatCompletionsUrl(baseUrl) {
@@ -129,6 +238,7 @@ function normalizeSseBuffer(text) {
 function readSseTextDeltas(events) {
   const list = Array.isArray(events) ? events : [events];
   const deltas = [];
+  let lastFinishReason = null;
 
   for (const event of list) {
     if (!event) {
@@ -143,19 +253,23 @@ function readSseTextDeltas(events) {
 
     for (const line of dataLines) {
       if (line === '[DONE]') {
-        return { deltas, done: true };
+        return { deltas, done: true, finishReason: lastFinishReason };
       }
 
       const payload = JSON.parse(line);
       const text = payload?.choices?.[0]?.delta?.content || '';
+      const reason = payload?.choices?.[0]?.finish_reason;
 
       if (text) {
         deltas.push(text);
       }
+      if (reason) {
+        lastFinishReason = reason;
+      }
     }
   }
 
-  return { deltas, done: false };
+  return { deltas, done: false, finishReason: lastFinishReason };
 }
 
 function normalizeRole(role) {

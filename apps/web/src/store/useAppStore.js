@@ -19,6 +19,9 @@ const initialRetryMeta = {
   statusCode: 0,
 };
 
+export const RESPONSE_MODES = ['fast', 'think', 'deep'];
+const RESPONSE_MODE_SET = new Set(RESPONSE_MODES);
+
 export const DEFAULT_RUNTIME_SETTINGS = {
   apiKey: '',
   model: '',
@@ -26,6 +29,7 @@ export const DEFAULT_RUNTIME_SETTINGS = {
   summaryModel: '',
   contextBudget: 2400,
   keepRecentN: 6,
+  responseMode: 'think',
 };
 
 const initialWelcomeId = crypto.randomUUID();
@@ -77,6 +81,13 @@ export const useAppStore = create(
           runtimeSettings: normalizeRuntimeSettings({
             ...state.runtimeSettings,
             ...partial,
+          }),
+        })),
+      setResponseMode: (mode) =>
+        set((state) => ({
+          runtimeSettings: normalizeRuntimeSettings({
+            ...state.runtimeSettings,
+            responseMode: mode,
           }),
         })),
       setCurrentSummary: (summary, summarizedCount) =>
@@ -187,5 +198,8 @@ function normalizeRuntimeSettings(raw) {
       Number.isInteger(keepRecentN) && keepRecentN > 0
         ? keepRecentN
         : DEFAULT_RUNTIME_SETTINGS.keepRecentN,
+    responseMode: RESPONSE_MODE_SET.has(merged.responseMode)
+      ? merged.responseMode
+      : DEFAULT_RUNTIME_SETTINGS.responseMode,
   };
 }

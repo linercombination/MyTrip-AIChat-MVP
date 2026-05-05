@@ -63,6 +63,7 @@ const server = createServer(async (req, res) => {
         runtimeConfig,
         env,
       });
+      const responseMode = normalizeResponseMode(payload?.mode);
 
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
@@ -85,6 +86,7 @@ const server = createServer(async (req, res) => {
             model: llmConfig.model,
             baseUrl: llmConfig.baseUrl,
             messages,
+            mode: responseMode,
             onRetry: (meta) => {
               res.write(formatSseEvent('retry', JSON.stringify(meta)));
             },
@@ -300,6 +302,14 @@ function normalizeRuntimeConfig(payload) {
     model: typeof payload?.model === 'string' ? payload.model.trim() : '',
     baseUrl: typeof payload?.baseUrl === 'string' ? payload.baseUrl.trim() : '',
   };
+}
+
+function normalizeResponseMode(value) {
+  // 非法值或缺省统一回退到 'think'，与 spec 「兜底不报错」一致。
+  if (value === 'fast' || value === 'think' || value === 'deep') {
+    return value;
+  }
+  return 'think';
 }
 
 function normalizeRuntimeMode(value) {
