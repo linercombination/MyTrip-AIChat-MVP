@@ -29,6 +29,20 @@ export function buildContextWindow(messages, config = DEFAULT_CONTEXT_WINDOW) {
   });
 }
 
+export function estimateMessagesTokens(messages) {
+  const worker = getContextWindowWorker();
+  const taskId = ++requestId;
+
+  return new Promise((resolve, reject) => {
+    pendingTasks.set(taskId, { resolve, reject });
+    worker.postMessage({
+      type: 'estimate-messages-tokens',
+      taskId,
+      payload: { messages },
+    });
+  });
+}
+
 function getContextWindowWorker() {
   if (workerInstance) {
     return workerInstance;

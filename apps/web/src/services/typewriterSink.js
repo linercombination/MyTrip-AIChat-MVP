@@ -5,6 +5,7 @@ export function createTypewriterSink({ delayMs = 16, onFlush }) {
 
   const tick = () => {
     if (!queue.length) {
+      // console.log('缓存池已空，且不再添加')
       timerId = null;
       resolveDrain?.();
       resolveDrain = null;

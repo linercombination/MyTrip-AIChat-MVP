@@ -57,7 +57,10 @@ export async function streamPostSse({
         onServerRetry,
         onServerError,
       });
-      onComplete?.();
+      // onComplete 里可能会等待打字机把缓冲区全部刷完，这里必须 await，
+      // 否则外层会提前进入 finally，造成“流结束了但最后一截还没打完”的竞态。
+      console.log('后端数据返回完毕', Date.now());
+      await onComplete?.();
       return;
     } catch (error) {
       if (signal?.aborted || error.name === 'AbortError') {
@@ -99,56 +102,98 @@ async function consumeSseStream(
     }
 
     const { done, value } = await reader.read();
+    // console.log(done,value)
     if (done) {
+      console.log('后端->前端[done]');
+      // flush decoder 内部可能残留的半个 UTF-8 字符，并处理未以空行结尾的尾包事件。
+      buffer = normalizeSseBuffer(
+        buffer + decoder.decode(value, { stream: true }),
+      );
+      await dispatchSseEvents(buffer, {
+        onSession,
+        onToken,
+        onServerRetry,
+        onServerError,
+      });
+      console.log('末尾数据处理[done]');
       break;
     }
 
     // 保留未结束片段，避免 chunk 恰好切在事件中间时丢数据。
-    buffer += decoder.decode(value, { stream: true });
+    buffer = normalizeSseBuffer(
+      buffer + decoder.decode(value, { stream: true }),
+    );
     const events = buffer.split('\n\n');
     buffer = events.pop() || '';
 
-    for (const event of events) {
-      const eventName =
-        event
-          .split('\n')
-          .find((line) => line.startsWith('event:'))
-          ?.replace(/^event:\s?/, '') || 'message';
-
-      const dataLines = event
-        .split('\n')
-        .filter((line) => line.startsWith('data:'))
-        .map((line) => line.replace(/^data:\s?/, ''));
-
-      if (!dataLines.length) {
-        continue;
-      }
-
-      const payload = dataLines.join('\n');
-
-      if (payload === '[DONE]') {
-        return;
-      }
-
-      if (eventName === 'session') {
-        onSession?.(JSON.parse(payload));
-        continue;
-      }
-
-      if (eventName === 'retry') {
-        onServerRetry?.(JSON.parse(payload));
-        continue;
-      }
-
-      if (eventName === 'error') {
-        const errorMeta = JSON.parse(payload);
-        onServerError?.(errorMeta);
-        throw createSseEventError(errorMeta);
-      }
-
-      onToken?.(payload);
+    const { done: streamDone } = await dispatchSseEvents(events, {
+      onSession,
+      onToken,
+      onServerRetry,
+      onServerError,
+    });
+    if (streamDone) {
+      break;
     }
   }
+}
+
+function normalizeSseBuffer(text) {
+  return String(text || '').replace(/\r\n/g, '\n');
+}
+
+async function dispatchSseEvents(
+  events,
+  { onSession, onToken, onServerRetry, onServerError },
+) {
+  const list = Array.isArray(events) ? events : [events];
+
+  for (const event of list) {
+    if (!event) {
+      continue;
+    }
+
+    const eventName =
+      event
+        .split('\n')
+        .find((line) => line.startsWith('event:'))
+        ?.replace(/^event:\s?/, '') || 'message';
+
+    const dataLines = event
+      .split('\n')
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.replace(/^data:\s?/, ''));
+
+    if (!dataLines.length) {
+      continue;
+    }
+
+    const payload = dataLines.join('\n');
+    console.log(payload);
+    if (payload === '[DONE]') {
+      return { done: true };
+    }
+
+    if (eventName === 'session') {
+      onSession?.(JSON.parse(payload));
+      continue;
+    }
+
+    if (eventName === 'retry') {
+      onServerRetry?.(JSON.parse(payload));
+      continue;
+    }
+
+    if (eventName === 'error') {
+      const errorMeta = JSON.parse(payload);
+      onServerError?.(errorMeta);
+      throw createSseEventError(errorMeta);
+    }
+
+    onToken?.(payload);
+  }
+
+  return { done: false };
 }
 
 function getRetryDelay({

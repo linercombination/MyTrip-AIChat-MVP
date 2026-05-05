@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { buildContextWindow } from '../services/contextWindow';
+import { prepareChatMessages } from '../services/contextOrchestrator';
 import { createTypewriterSink } from '../services/typewriterSink';
 import { streamPostSse } from '../services/streamPostSse';
 import { useAppStore } from '../store/useAppStore';
@@ -27,8 +27,15 @@ export function useChatController() {
   const appendConversation = useAppStore((state) => state.appendConversation);
   const patchMessage = useAppStore((state) => state.patchMessage);
   const resetRetryMeta = useAppStore((state) => state.resetRetryMeta);
+  const setCurrentSummary = useAppStore((state) => state.setCurrentSummary);
+  const markSummaryFallbackToastShown = useAppStore(
+    (state) => state.markSummaryFallbackToastShown,
+  );
   const abortRef = useRef(null);
   const writerRef = useRef(null);
+  // 同步互斥锁：zustand 的 isStreaming 在 await prepareChatMessages 之前还没置 true，
+  // 闸门有窗口期，第二次点击/Enter 能穿过。ref 改值是同步的，能在第一行就挡住重入。
+  const sendingRef = useRef(false);
 
   // 不直接在 zustand selector 里返回新数组，避免每次订阅都生成新引用导致运行时死循环。
   const messages = useMemo(
@@ -46,6 +53,9 @@ export function useChatController() {
 
   const sendMessage = useCallback(
     async (overridePrompt) => {
+      if (sendingRef.current) {
+        return;
+      }
       const prompt = (
         overridePrompt ?? useAppStore.getState().composerValue
       ).trim();
@@ -53,21 +63,46 @@ export function useChatController() {
       if (!prompt || useAppStore.getState().isStreaming) {
         return;
       }
+      sendingRef.current = true;
 
       const currentState = useAppStore.getState();
       const fullHistory = currentState.messageOrder
         .map((id) => currentState.messageMap.get(id))
-        .filter(Boolean);
+        .filter(Boolean)
+        .map((message) => ({ role: message.role, content: message.content }));
       const userMessage = {
         id: crypto.randomUUID(),
         role: 'user',
         content: prompt,
       };
       const assistantMessageId = crypto.randomUUID();
-      const contextWindow = await buildContextWindow([
-        ...fullHistory,
-        userMessage,
-      ]);
+      let contextWindow;
+      try {
+        contextWindow = await prepareChatMessages({
+          history: fullHistory,
+          userMessage: { role: 'user', content: prompt },
+          runtimeSettings: currentState.runtimeSettings,
+          previousSummary: currentState.currentSummary,
+          summarizedCount: currentState.summarizedCount,
+        });
+      } catch (error) {
+        // prepare 阶段出错时，必须主动释放锁，否则后续 sendMessage 永远被挡住。
+        sendingRef.current = false;
+        throw error;
+      }
+
+      if (
+        contextWindow.fallbackReason === 'summary-failed' &&
+        !currentState.summaryFallbackToastShown
+      ) {
+        markSummaryFallbackToastShown();
+      }
+      if (contextWindow.summaryUsed) {
+        setCurrentSummary(
+          contextWindow.newSummary,
+          contextWindow.newSummarizedCount,
+        );
+      }
 
       appendConversation(userMessage, {
         id: assistantMessageId,
@@ -103,7 +138,10 @@ export function useChatController() {
             apiKey: useAppStore.getState().runtimeSettings.apiKey,
             model: useAppStore.getState().runtimeSettings.model,
             baseUrl: useAppStore.getState().runtimeSettings.baseUrl,
+            mode: useAppStore.getState().runtimeSettings.responseMode,
             contextMeta: {
+              summaryUsed: Boolean(contextWindow.summaryUsed),
+              fallbackReason: contextWindow.fallbackReason || '',
               usedTokens: contextWindow.usedTokens,
               availableBudget: contextWindow.availableBudget,
             },
@@ -148,6 +186,7 @@ export function useChatController() {
             }));
             setConnectionState('idle');
             resetRetryMeta();
+            // console.log('前端完成数据消耗',Date.now())
           },
         });
       } catch (error) {
@@ -163,6 +202,7 @@ export function useChatController() {
         }));
         setConnectionState(status);
       } finally {
+        sendingRef.current = false;
         setIsStreaming(false);
         abortRef.current = null;
         writerRef.current = null;
@@ -170,10 +210,12 @@ export function useChatController() {
     },
     [
       appendConversation,
+      markSummaryFallbackToastShown,
       patchMessage,
       resetRetryMeta,
       setComposerValue,
       setConnectionState,
+      setCurrentSummary,
       setIsStreaming,
       setRetryMeta,
       setSessionId,

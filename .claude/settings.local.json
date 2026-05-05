@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/16976/.claude/skills/goal-md-generator/**)",
+      "Read(//c/Users/16976/.claude/skills/goal-md-generator//**)",
+      "Bash(openspec instructions *)",
+      "Bash(openspec status *)",
+      "Bash(openspec validate *)",
+      "Bash(node --check apps/server/src/index.js)",
+      "Bash(node --check apps/server/src/services/summarize.js)",
+      "Bash(node --check apps/server/src/services/summaryCache.js)",
+      "Bash(pnpm -s lint)",
+      "Bash(pnpm lint *)",
+      "Bash(echo \"exit=$?\")",
+      "Bash(pnpm format *)",
+      "Bash(echo \"format-exit=$?\")",
+      "Bash(pnpm --filter @apps/web build)",
+      "Bash(pnpm --filter @mytrip/web build)",
+      "Bash(echo \"format=$?\")",
+      "Bash(node --check apps/server/src/services/openaiStream.js)",
+      "Bash(openspec new *)",
+      "Bash(openspec list *)"
+    ]
+  }
+}

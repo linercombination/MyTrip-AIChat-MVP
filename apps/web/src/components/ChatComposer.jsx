@@ -1,9 +1,13 @@
+import { ResponseModeSwitch } from './ResponseModeSwitch';
+
 export function ChatComposer({
   value,
   onChange,
   onSubmit,
   onStop,
   isStreaming,
+  responseMode,
+  onResponseModeChange,
 }) {
   return (
     <form
@@ -13,6 +17,12 @@ export function ChatComposer({
         onSubmit();
       }}
     >
+      <ResponseModeSwitch
+        value={responseMode}
+        onChange={onResponseModeChange}
+        disabled={isStreaming}
+      />
+
       <textarea
         className="composer-input"
         value={value}

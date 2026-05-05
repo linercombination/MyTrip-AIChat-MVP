@@ -19,6 +19,19 @@ const initialRetryMeta = {
   statusCode: 0,
 };
 
+export const RESPONSE_MODES = ['fast', 'think', 'deep'];
+const RESPONSE_MODE_SET = new Set(RESPONSE_MODES);
+
+export const DEFAULT_RUNTIME_SETTINGS = {
+  apiKey: '',
+  model: '',
+  baseUrl: '',
+  summaryModel: '',
+  contextBudget: 2400,
+  keepRecentN: 6,
+  responseMode: 'think',
+};
+
 const initialWelcomeId = crypto.randomUUID();
 
 /**
@@ -33,11 +46,10 @@ export const useAppStore = create(
     (set) => ({
       theme: 'light',
       isSettingsOpen: false,
-      runtimeSettings: {
-        apiKey: '',
-        model: '',
-        baseUrl: '',
-      },
+      runtimeSettings: { ...DEFAULT_RUNTIME_SETTINGS },
+      currentSummary: '',
+      summarizedCount: 0,
+      summaryFallbackToastShown: false,
       sessionId: '',
       messageMap: new Map([
         [
@@ -62,7 +74,34 @@ export const useAppStore = create(
         })),
       openSettings: () => set({ isSettingsOpen: true }),
       closeSettings: () => set({ isSettingsOpen: false }),
-      saveRuntimeSettings: (runtimeSettings) => set({ runtimeSettings }),
+      saveRuntimeSettings: (runtimeSettings) =>
+        set({ runtimeSettings: normalizeRuntimeSettings(runtimeSettings) }),
+      updateRuntimeSettings: (partial) =>
+        set((state) => ({
+          runtimeSettings: normalizeRuntimeSettings({
+            ...state.runtimeSettings,
+            ...partial,
+          }),
+        })),
+      setResponseMode: (mode) =>
+        set((state) => ({
+          runtimeSettings: normalizeRuntimeSettings({
+            ...state.runtimeSettings,
+            responseMode: mode,
+          }),
+        })),
+      setCurrentSummary: (summary, summarizedCount) =>
+        set({
+          currentSummary: typeof summary === 'string' ? summary : '',
+          summarizedCount:
+            Number.isInteger(summarizedCount) && summarizedCount >= 0
+              ? summarizedCount
+              : 0,
+        }),
+      markSummaryFallbackToastShown: () =>
+        set({ summaryFallbackToastShown: true }),
+      resetSummaryFallbackToast: () =>
+        set({ summaryFallbackToastShown: false }),
       setSessionId: (sessionId) => set({ sessionId }),
       setComposerValue: (composerValue) => set({ composerValue }),
       setIsStreaming: (isStreaming) => set({ isStreaming }),
@@ -110,6 +149,19 @@ export const useAppStore = create(
         runtimeSettings: state.runtimeSettings,
         sessionId: state.sessionId,
       }),
+      merge: (persisted, current) => {
+        if (!persisted || typeof persisted !== 'object') {
+          return current;
+        }
+        return {
+          ...current,
+          ...persisted,
+          runtimeSettings: normalizeRuntimeSettings({
+            ...DEFAULT_RUNTIME_SETTINGS,
+            ...(persisted.runtimeSettings || {}),
+          }),
+        };
+      },
     },
   ),
 );
@@ -118,4 +170,36 @@ export function selectOrderedMessages(state) {
   return state.messageOrder
     .map((id) => state.messageMap.get(id))
     .filter(Boolean);
+}
+
+export function getActiveContextConfig(state) {
+  const settings = state?.runtimeSettings || DEFAULT_RUNTIME_SETTINGS;
+  return {
+    contextBudget: settings.contextBudget,
+    keepRecentN: settings.keepRecentN,
+  };
+}
+
+function normalizeRuntimeSettings(raw) {
+  const merged = { ...DEFAULT_RUNTIME_SETTINGS, ...(raw || {}) };
+  const contextBudget = Number(merged.contextBudget);
+  const keepRecentN = Number(merged.keepRecentN);
+  return {
+    apiKey: typeof merged.apiKey === 'string' ? merged.apiKey : '',
+    model: typeof merged.model === 'string' ? merged.model : '',
+    baseUrl: typeof merged.baseUrl === 'string' ? merged.baseUrl : '',
+    summaryModel:
+      typeof merged.summaryModel === 'string' ? merged.summaryModel : '',
+    contextBudget:
+      Number.isInteger(contextBudget) && contextBudget > 0
+        ? contextBudget
+        : DEFAULT_RUNTIME_SETTINGS.contextBudget,
+    keepRecentN:
+      Number.isInteger(keepRecentN) && keepRecentN > 0
+        ? keepRecentN
+        : DEFAULT_RUNTIME_SETTINGS.keepRecentN,
+    responseMode: RESPONSE_MODE_SET.has(merged.responseMode)
+      ? merged.responseMode
+      : DEFAULT_RUNTIME_SETTINGS.responseMode,
+  };
 }
